@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.mizan.stock'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.mizan.stock'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            // the signing key is never stored in the repository: GitHub secrets MZ_KEYSTORE_B64 / MZ_KEYSTORE_PASS
+            storeFile file(System.getenv('MZ_KEYSTORE') ?: 'mizan.keystore')
+            storePassword System.getenv('MZ_KEYSTORE_PASS')
+            keyAlias 'mizan'
+            keyPassword System.getenv('MZ_KEYSTORE_PASS')
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    androidResources { noCompress 'html', 'js' }
+}
