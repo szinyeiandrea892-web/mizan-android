@@ -10,15 +10,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - name: Signing key (from the repository secrets)
+        id: key
         env: { KS: '${{ secrets.MZ_KEYSTORE_B64 }}' }
         run: |
-          if [ -z "$KS" ]; then echo "::error::Add the secrets MZ_KEYSTORE_B64 and MZ_KEYSTORE_PASS (Settings > Secrets and variables > Actions)"; exit 1; fi
-          echo "$KS" | base64 -d > "$RUNNER_TEMP/mizan.keystore"
-      - name: Build
+          if [ -z "$KS" ]; then echo "has=no" >> "$GITHUB_OUTPUT"; echo "::warning::No signing secrets: test build only (debug)."; exit 0; fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/mizan.keystore"; echo "has=yes" >> "$GITHUB_OUTPUT"
+      - name: Build (signed release)
+        if: steps.key.outputs.has == 'yes'
         env:
           MZ_KEYSTORE: ${{ runner.temp }}/mizan.keystore
           MZ_KEYSTORE_PASS: ${{ secrets.MZ_KEYSTORE_PASS }}
-        run: gradle :app:assembleRelease --stacktrace
-      - run: mv app/build/outputs/apk/release/app-release.apk MizanStock.apk
+        run: gradle :app:assembleRelease --stacktrace && mv app/build/outputs/apk/release/app-release.apk MizanStock.apk
+      - name: Build (test only, debug key)
+        if: steps.key.outputs.has != 'yes'
+        run: gradle :app:assembleDebug --stacktrace && mv app/build/outputs/apk/debug/app-debug.apk MizanStock-TEST.apk
       - uses: actions/upload-artifact@v4
-        with: { name: MizanStock-apk, path: MizanStock.apk }
+        with: { name: MizanStock-apk, path: 'MizanStock*.apk' }
