@@ -1,5 +1,7 @@
 name: Build APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,3 +28,9 @@ jobs:
         run: gradle :app:assembleDebug --stacktrace && mv app/build/outputs/apk/debug/app-debug.apk MizanStock-TEST.apk
       - uses: actions/upload-artifact@v4
         with: { name: MizanStock-apk, path: 'MizanStock*.apk' }
+      - name: Publish (Releases)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          TAG=v1.0.${{ github.run_number }}
+          NOTE="Build ${{ github.run_number }}"; [ -f MizanStock-TEST.apk ] && NOTE="TEST build (debug key): for trying only"
+          gh release create "$TAG" MizanStock*.apk --title "Mizan Stock $TAG" --notes "$NOTE" --latest
